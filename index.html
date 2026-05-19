@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Weekly Task Board</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #142033;
+  background:
+    radial-gradient(circle at 8% 8%, rgba(255, 198, 157, 0.45), transparent 32%),
+    radial-gradient(circle at 92% 12%, rgba(176, 205, 255, 0.55), transparent 34%),
+    radial-gradient(circle at 82% 88%, rgba(214, 230, 255, 0.58), transparent 36%),
+    linear-gradient(135deg, #fff7ef 0%, #f5f8ff 44%, #eaf3ff 100%);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 4% 18%, rgba(255, 226, 192, 0.55), transparent 30%),
+    radial-gradient(circle at 92% 45%, rgba(203, 219, 255, 0.48), transparent 34%),
+    linear-gradient(120deg, rgba(255,255,255,0.32), transparent 42%);
+  pointer-events: none;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 365px 1fr;
+  gap: 26px;
+  padding: 28px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+.glass {
+  background: rgba(255,255,255,0.52);
+  border: 1px solid rgba(255,255,255,0.84);
+  backdrop-filter: blur(26px);
+  box-shadow:
+    0 28px 60px rgba(86, 103, 130, 0.14),
+    inset 0 1px 0 rgba(255,255,255,0.9);
+}
+
+.sidebar {
+  border-radius: 36px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  height: calc(100vh - 56px);
+  position: sticky;
+  top: 28px;
+  overflow-y: auto;
+}
+
+.hero {
+  border-radius: 32px;
+  padding: 28px;
+  color: #142033;
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 220, 180, 0.95), transparent 36%),
+    radial-gradient(circle at 94% 28%, rgba(210, 224, 255, 0.9), transparent 34%),
+    radial-gradient(circle at 88% 88%, rgba(222, 233, 255, 0.88), transparent 40%),
+    linear-gradient(135deg, rgba(255,255,255,0.95), rgba(250,247,241,0.8));
+  border: 1px solid rgba(255,255,255,0.96);
+  box-shadow:
+    0 26px 56px rgba(96, 110, 135, 0.16),
+    inset 0 1px 0 rgba(255,255,255,0.95);
+}
+
+.label {
+  font-size: 12px;
+  letter-spacing: 7px;
+  color: #6f7b8e;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+
+.hero h1 {
+  margin: 18px 0 0;
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: #13213a;
+}
+
+.hero p {
+  margin: 24px 0 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #627087;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.stat {
+  border-radius: 24px;
+  padding: 18px;
+  background: rgba(255,255,255,0.5);
+  border: 1px solid rgba(255,255,255,0.82);
+}
+
+.stat strong {
+  display: block;
+  font-size: 36px;
+  margin-bottom: 8px;
+  letter-spacing: -0.04em;
+}
+
+.stat:first-child strong { color: #ef6c2f; }
+.stat:last-child strong { color: #2f74d8; }
+
+.stat span {
+  font-size: 13px;
+  color: #68758a;
+}
+
+.task-card {
+  border-radius: 32px;
+  padding: 20px;
+}
+
+.task-card.weekly {
+  background: linear-gradient(135deg, rgba(255,255,255,0.68), rgba(242,246,255,0.52));
+}
+
+.task-card.new {
+  background: linear-gradient(135deg, rgba(255,255,255,0.68), rgba(237,252,245,0.54));
+}
+
+.task-card h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.task-card p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.input-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+input, textarea {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255,255,255,0.72);
+  color: #172033;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.add-btn {
+  width: 52px;
+  border: 0;
+  border-radius: 18px;
+  color: white;
+  background: linear-gradient(135deg, #7c5cff, #4aa3ff);
+  font-size: 26px;
+  cursor: pointer;
+  transition: 0.22s;
+}
+
+.task-card.new .add-btn {
+  background: linear-gradient(135deg, #21a968, #55d6a6);
+}
+
+.add-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.source-task {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  background: rgba(255,255,255,0.76);
+  border: 1px solid rgba(255,255,255,0.82);
+  cursor: grab;
+}
+
+.source-task.week-done {
+  background: rgba(230,238,246,0.78);
+  color: #94a3b8;
+  opacity: 0.86;
+}
+
+.grab {
+  color: #8aa0bb;
+  font-weight: 900;
+}
+
+.task-text {
+  word-break: break-word;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.source-status {
+  grid-column: 2 / 4;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.source-task.week-done .source-status {
+  color: #059669;
+  font-weight: 700;
+}
+
+.delete {
+  border: 0;
+  background: rgba(255,255,255,0.58);
+  color: #ff4d6d;
+  font-size: 20px;
+  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.main { min-width: 0; }
+
+.main-title {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.main-title h2 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: -0.04em;
+}
+
+.main-title span {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.mini-name {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.quick-clear {
+  width: 190px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.82);
+  background: rgba(255,255,255,0.62);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.quick-clear-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff6b88, #ff9f7a);
+  color: white;
+  display: grid;
+  place-items: center;
+  transition: transform 0.36s cubic-bezier(.2,.8,.2,1);
+}
+
+.quick-clear.animate .quick-clear-dot {
+  transform: translateX(144px);
+}
+
+.week-column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 40px;
+}
+
+.day-box {
+  min-height: 158px;
+  border-radius: 30px;
+  padding: 20px;
+  overflow: hidden;
+  transition: 0.25s;
+}
+
+.day-box.monday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,238,221,0.62)); }
+.day-box.tuesday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(232,246,255,0.66)); }
+.day-box.wednesday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(230,255,246,0.64)); }
+.day-box.thursday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,244,226,0.66)); }
+.day-box.friday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(247,235,255,0.64)); }
+.day-box.saturday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,249,222,0.66)); }
+.day-box.sunday { background: linear-gradient(135deg, rgba(255,255,255,0.72), rgba(255,232,238,0.64)); }
+
+.day-box.drag-over {
+  transform: scale(1.01);
+}
+
+.day-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.day-name {
+  font-size: 24px;
+  font-weight: 850;
+}
+
+.day-note {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.badge {
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.66);
+  color: #2d4f8f;
+  font-size: 12px;
+}
+
+.day-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.schedule-task {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 22px;
+  color: #172033;
+  border: 1px solid rgba(255,255,255,0.88);
+  background: linear-gradient(135deg, rgba(255,255,255,0.86), rgba(255,255,255,0.6));
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.schedule-task:nth-of-type(3n + 1) { border-left: 5px solid rgba(255, 161, 105, 0.78); }
+.schedule-task:nth-of-type(3n + 2) { border-left: 5px solid rgba(88,169,235,0.78); }
+.schedule-task:nth-of-type(3n + 3) { border-left: 5px solid rgba(87,190,160,0.72); }
+
+.check {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  padding: 0;
+  width: 23px;
+  height: 23px;
+  border-radius: 999px;
+  position: relative;
+}
+
+.check::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.78);
+  box-shadow: inset 0 0 0 2px rgba(128,145,170,0.72);
+}
+
+.check::after {
+  content: "✓";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 13px;
+  font-weight: 900;
+  opacity: 0;
+  transform: scale(0.55);
+  transition: 0.24s;
+}
+
+.check.done-check::before {
+  inset: 0;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  box-shadow: 0 0 0 7px rgba(255, 180, 120, 0.14);
+}
+
+.check.done-check::after {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.note-btn {
+  border: 0;
+  background: rgba(226,235,247,0.76);
+  color: #58728f;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.note-editor {
+  grid-column: 2 / 5;
+  display: none;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(245,249,255,0.76);
+}
+
+.note-editor.show { display: block; }
+
+.note-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.small-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  background: rgba(15,23,42,0.08);
+  color: #475569;
+}
+
+.small-btn.save {
+  background: linear-gradient(135deg, #ff9b5f, #3578db);
+  color: white;
+}
+
+.note-view {
+  grid-column: 2 / 5;
+  display: none;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255,245,235,0.78), rgba(238,248,255,0.76));
+  color: #172033;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.note-view.show { display: block; }
+
+.done {
+  text-decoration: line-through;
+  opacity: 0.45;
+}
+
+.empty-hint {
+  color: #8aa0bb;
+  font-size: 13px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px dashed rgba(148,163,184,0.45);
+  background: rgba(255,255,255,0.38);
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .page { grid-template-columns: 1fr; }
+
+  .sidebar {
+    height: auto;
+    position: relative;
+    top: 0;
+  }
+
+  .main-title {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .quick-clear {
+    width: 100%;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="page">
+  <aside class="sidebar glass">
+    <div class="hero">
+      <div class="label">Task Board</div>
+      <h1>Task ✨</h1>
+      <p>Stay organized, stay productive. Drag tasks into weekdays.</p>
+
+      <div class="stats">
+        <div class="stat">
+          <strong id="totalTask">0</strong>
+          <span>Scheduled</span>
+        </div>
+        <div class="stat">
+          <strong id="doneTask">0</strong>
+          <span>Completed</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="task-card weekly glass">
+      <h2>Weekly Tasks</h2>
+      <p>Add tasks you want to arrange throughout the week.</p>
+
+      <div class="input-row">
+        <input id="everyInput" placeholder="Add weekly task" />
+        <button class="add-btn" onclick="addTask('every')">+</button>
+      </div>
+
+      <div id="everyList" class="task-list"></div>
+    </section>
+
+    <section class="task-card new glass">
+      <h2>New Task</h2>
+      <p>Temporary tasks</p>
+
+      <div class="input-row">
+        <input id="newInput" placeholder="Add new task" />
+        <button class="add-btn" onclick="addTask('new')">+</button>
+      </div>
+
+      <div id="newList" class="task-list"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="main-title">
+      <div>
+        <div class="mini-name">Fang Yu</div>
+        <h2>Weekly Plan</h2>
+        <span>Monday to Sunday arranged vertically</span>
+      </div>
+
+      <button class="quick-clear" id="quickClear" type="button">
+        <div class="quick-clear-dot">›</div>
+        <span>Clear weekly plan</span>
+      </button>
+    </div>
+
+    <section id="weekColumn" class="week-column"></section>
+  </main>
+</div>
+
+<script>
+const STORAGE_KEY = "weekly-task-board-v2";
+
+const days = [
+  { name: "Monday", className: "monday", note: "Start the week strong!" },
+  { name: "Tuesday", className: "tuesday", note: "Keep going, you're doing great!" },
+  { name: "Wednesday", className: "wednesday", note: "Halfway there!" },
+  { name: "Thursday", className: "thursday", note: "Stay focused!" },
+  { name: "Friday", className: "friday", note: "Almost to the weekend!" },
+  { name: "Saturday", className: "saturday", note: "Make time for yourself." },
+  { name: "Sunday", className: "sunday", note: "Plan for the week ahead." }
+];
+
+let dragData = null;
+let taskIdSeed = 1;
+
+function makeId() {
+  return "task-" + taskIdSeed++;
+}
+
+function createDayBox(day) {
+  const box = document.createElement("div");
+  box.className = `day-box glass ${day.className}`;
+
+  box.innerHTML = `
+    <div class="day-header">
+      <div>
+        <div class="day-name">${day.name}</div>
+        <div class="day-note">${day.note}</div>
+      </div>
+      <div class="badge">0 task</div>
+    </div>
+    <div class="day-tasks">
+      <div class="empty-hint">Drop task here</div>
+    </div>
+  `;
+
+  box.addEventListener("dragover", function(e) {
+    e.preventDefault();
+    box.classList.add("drag-over");
+  });
+
+  box.addEventListener("dragleave", function() {
+    box.classList.remove("drag-over");
+  });
+
+  box.addEventListener("drop", function(e) {
+    e.preventDefault();
+    box.classList.remove("drag-over");
+
+    if (!dragData) return;
+
+    const area = box.querySelector(".day-tasks");
+    removeEmptyHint(area);
+
+    const task = createScheduleTask(dragData.text, dragData.id);
+    area.appendChild(task);
+
+    updateCounter();
+    updateDayBadge(box);
+    updateSourceStatus(dragData.id);
+    saveData();
+  });
+
+  return box;
+}
+
+function createLeftTask(text, customId) {
+  const id = customId || makeId();
+  const item = document.createElement("div");
+
+  item.className = "source-task";
+  item.draggable = true;
+  item.dataset.id = id;
+  item.dataset.text = text;
+
+  item.innerHTML = `
+    <div class="grab">☷</div>
+    <div class="task-text">${escapeHtml(text)}</div>
+    <button class="delete">×</button>
+    <div class="source-status">Not arranged yet</div>
+  `;
+
+  item.addEventListener("dragstart", function() {
+    dragData = {
+      id: item.dataset.id,
+      text: item.dataset.text
+    };
+  });
+
+  item.querySelector(".delete").addEventListener("click", function() {
+    removeScheduleBySource(id);
+    item.remove();
+    updateCounter();
+    saveData();
+  });
+
+  return item;
+}
+
+function createScheduleTask(text, sourceId, option = {}) {
+  const item = document.createElement("div");
+  item.className = "schedule-task";
+  item.dataset.sourceId = sourceId;
+
+  item.innerHTML = `
+    <button class="check" title="Done">✓</button>
+    <div class="task-text">${escapeHtml(text)}</div>
+    <button class="note-btn" title="Add note">＋</button>
+    <button class="delete">×</button>
+
+    <div class="note-editor">
+      <textarea placeholder="Write note here..."></textarea>
+      <div class="note-actions">
+        <button class="small-btn cancel" type="button">Cancel</button>
+        <button class="small-btn save" type="button">Save note</button>
+      </div>
+    </div>
+
+    <div class="note-view"></div>
+  `;
+
+  const checkBtn = item.querySelector(".check");
+  const textDiv = item.querySelector(".task-text");
+  const noteBtn = item.querySelector(".note-btn");
+  const noteEditor = item.querySelector(".note-editor");
+  const noteInput = item.querySelector("textarea");
+  const noteView = item.querySelector(".note-view");
+
+  if (option.done) {
+    textDiv.classList.add("done");
+    checkBtn.classList.add("done-check");
+  }
+
+  if (option.note) {
+    noteInput.value = option.note;
+    noteView.innerText = option.note;
+    noteView.classList.add("show");
+    noteBtn.innerHTML = "✎";
+  }
+
+  checkBtn.addEventListener("click", function() {
+    textDiv.classList.toggle("done");
+    checkBtn.classList.toggle("done-check");
+
+    updateCounter();
+    updateSourceStatus(sourceId);
+    saveData();
+  });
+
+  noteBtn.addEventListener("click", function() {
+    noteEditor.classList.toggle("show");
+    noteInput.focus();
+  });
+
+  item.querySelector(".cancel").addEventListener("click", function() {
+    noteEditor.classList.remove("show");
+  });
+
+  item.querySelector(".save").addEventListener("click", function() {
+    const clean = noteInput.value.trim();
+
+    if (!clean) {
+      noteView.innerText = "";
+      noteView.classList.remove("show");
+      noteBtn.innerHTML = "＋";
+      noteEditor.classList.remove("show");
+      saveData();
+      return;
+    }
+
+    noteView.innerText = clean;
+    noteView.classList.add("show");
+    noteBtn.innerHTML = "✎";
+    noteEditor.classList.remove("show");
+    saveData();
+  });
+
+  item.querySelector(".delete").addEventListener("click", function() {
+    const dayBox = item.closest(".day-box");
+    item.remove();
+
+    updateCounter();
+    updateDayBadge(dayBox);
+    restoreEmptyHint(dayBox);
+    updateSourceStatus(sourceId);
+    saveData();
+  });
+
+  return item;
+}
+
+function addTask(type) {
+  const input = type === "every"
+    ? document.getElementById("everyInput")
+    : document.getElementById("newInput");
+
+  const value = input.value.trim();
+  if (!value) return;
+
+  const list = type === "every"
+    ? document.getElementById("everyList")
+    : document.getElementById("newList");
+
+  list.prepend(createLeftTask(value));
+  input.value = "";
+
+  saveData();
+}
+
+function updateCounter() {
+  const total = document.querySelectorAll(".schedule-task").length;
+  const done = document.querySelectorAll(".schedule-task .done").length;
+
+  document.getElementById("totalTask").innerText = total;
+  document.getElementById("doneTask").innerText = done;
+}
+
+function updateDayBadge(dayBox) {
+  if (!dayBox) return;
+
+  const count = dayBox.querySelectorAll(".schedule-task").length;
+  const badge = dayBox.querySelector(".badge");
+
+  badge.innerText = count === 1 ? "1 task" : `${count} tasks`;
+}
+
+function updateAllDayBadges() {
+  document.querySelectorAll(".day-box").forEach(function(dayBox) {
+    updateDayBadge(dayBox);
+    restoreEmptyHint(dayBox);
+  });
+}
+
+function updateSourceStatus(sourceId) {
+  const source = document.querySelector(`[data-id="${sourceId}"]`);
+  if (!source) return;
+
+  const schedules = document.querySelectorAll(`.schedule-task[data-source-id="${sourceId}"]`);
+  const done = document.querySelectorAll(`.schedule-task[data-source-id="${sourceId}"] .done`);
+  const status = source.querySelector(".source-status");
+
+  source.classList.remove("week-done");
+
+  if (schedules.length === 0) {
+    status.innerText = "Not arranged yet";
+    return;
+  }
+
+  if (done.length === schedules.length) {
+    source.classList.add("week-done");
+    status.innerText = "Completed this week's arranged items";
+  } else {
+    status.innerText = `Arranged: ${done.length}/${schedules.length} completed`;
+  }
+}
+
+function removeScheduleBySource(sourceId) {
+  document.querySelectorAll(`.schedule-task[data-source-id="${sourceId}"]`).forEach(function(task) {
+    const dayBox = task.closest(".day-box");
+    task.remove();
+    updateDayBadge(dayBox);
+    restoreEmptyHint(dayBox);
+  });
+}
+
+function removeEmptyHint(area) {
+  const hint = area.querySelector(".empty-hint");
+  if (hint) hint.remove();
+}
+
+function restoreEmptyHint(dayBox) {
+  if (!dayBox) return;
+
+  const area = dayBox.querySelector(".day-tasks");
+  const count = area.querySelectorAll(".schedule-task").length;
+
+  if (count === 0 && !area.querySelector(".empty-hint")) {
+    const hint = document.createElement("div");
+    hint.className = "empty-hint";
+    hint.innerText = "Drop task here";
+    area.appendChild(hint);
+  }
+}
+
+function clearWeeklyPlan() {
+  document.querySelectorAll(".schedule-task").forEach(function(task) {
+    task.remove();
+  });
+
+  document.querySelectorAll(".source-task").forEach(function(source) {
+    source.classList.remove("week-done");
+    updateSourceStatus(source.dataset.id);
+  });
+
+  updateCounter();
+  updateAllDayBadges();
+  saveData();
+}
+
+function setupQuickClear() {
+  const btn = document.getElementById("quickClear");
+
+  btn.addEventListener("click", function() {
+    btn.classList.add("animate");
+
+    setTimeout(function() {
+      clearWeeklyPlan();
+    }, 220);
+
+    setTimeout(function() {
+      btn.classList.remove("animate");
+    }, 520);
+  });
+}
+
+function saveData() {
+  const data = {
+    taskIdSeed,
+    every: [],
+    newTask: [],
+    schedule: []
+  };
+
+  document.querySelectorAll("#everyList .source-task").forEach(function(task) {
+    data.every.push({
+      id: task.dataset.id,
+      text: task.dataset.text
+    });
+  });
+
+  document.querySelectorAll("#newList .source-task").forEach(function(task) {
+    data.newTask.push({
+      id: task.dataset.id,
+      text: task.dataset.text
+    });
+  });
+
+  document.querySelectorAll(".day-box").forEach(function(dayBox) {
+    const dayName = dayBox.querySelector(".day-name").innerText;
+
+    dayBox.querySelectorAll(".schedule-task").forEach(function(task) {
+      data.schedule.push({
+        day: dayName,
+        sourceId: task.dataset.sourceId,
+        text: task.querySelector(".task-text").innerText,
+        done: task.querySelector(".task-text").classList.contains("done"),
+        note: task.querySelector(".note-view").innerText || ""
+      });
+    });
+  });
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+
+  if (!raw) {
+    loadDefaultTasks();
+    return;
+  }
+
+  const data = JSON.parse(raw);
+
+  taskIdSeed = data.taskIdSeed || 1;
+
+  document.getElementById("everyList").innerHTML = "";
+  document.getElementById("newList").innerHTML = "";
+
+  document.querySelectorAll(".day-tasks").forEach(function(area) {
+    area.innerHTML = `<div class="empty-hint">Drop task here</div>`;
+  });
+
+  data.every.forEach(function(task) {
+    document.getElementById("everyList").appendChild(
+      createLeftTask(task.text, task.id)
+    );
+  });
+
+  data.newTask.forEach(function(task) {
+    document.getElementById("newList").appendChild(
+      createLeftTask(task.text, task.id)
+    );
+  });
+
+  data.schedule.forEach(function(task) {
+    const dayBox = [...document.querySelectorAll(".day-box")].find(function(box) {
+      return box.querySelector(".day-name").innerText === task.day;
+    });
+
+    if (!dayBox) return;
+
+    const area = dayBox.querySelector(".day-tasks");
+    removeEmptyHint(area);
+
+    const item = createScheduleTask(task.text, task.sourceId, {
+      done: task.done,
+      note: task.note
+    });
+
+    area.appendChild(item);
+  });
+
+  updateCounter();
+  updateAllDayBadges();
+
+  document.querySelectorAll(".source-task").forEach(function(source) {
+    updateSourceStatus(source.dataset.id);
+  });
+}
+
+function loadDefaultTasks() {
+  [
+    "Exercise",
+    "Weekly review",
+    "Check pending items",
+    "Project follow-up"
+  ].forEach(function(task) {
+    document.getElementById("everyList").appendChild(createLeftTask(task));
+  });
+
+  saveData();
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+const weekColumn = document.getElementById("weekColumn");
+
+days.forEach(function(day) {
+  weekColumn.appendChild(createDayBox(day));
+});
+
+document.getElementById("everyInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") addTask("every");
+});
+
+document.getElementById("newInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") addTask("new");
+});
+
+setupQuickClear();
+loadData();
+
+document.addEventListener("keyup", function() {
+  setTimeout(saveData, 100);
+});
+</script>
+</body>
+</html>
